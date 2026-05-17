@@ -1,0 +1,19 @@
+# Ansible
+*.retry
+*.log
+*.pyc
+__pycache__/
+
+# Backups and reports
+backups/
+reports/
+logs/
+credentials/
+
+# Vault files
+*.vault
+vault_pass.txt
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,35 @@
+---
+- name: VERIFY ACL CONFIGURATION
+  hosts: core_routers
+  gather_facts: no
+  tasks:
+    - name: Show all access lists
+      ios_command:
+        commands:
+          - show access-lists
+          - show ip access-list
+      register: acl_show
+      ignore_errors: yes
+
+    - name: Show interface ACL application
+      ios_command:
+        commands: show run interface GigabitEthernet0/0 | include access-group
+      register: interface_acl
+      ignore_errors: yes
+
+    - name: Generate ACL verification report
+      copy:
+        content: |
+          ============================================
+          ACL VERIFICATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          
+          ACCESS LISTS:
+          {{ acl_show.stdout[0] if acl_show.stdout is defined else 'No ACLs configured' }}
+          
+          INTERFACE ACL:
+          {{ interface_acl.stdout[0] if interface_acl.stdout is defined else 'No ACL applied' }}
+        dest: "./reports/acl_verify_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost

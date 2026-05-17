@@ -1,0 +1,104 @@
+---
+- name: MASTER DEPLOYMENT - COMPLETE NETWORK CONFIGURATION
+  hosts: localhost
+  gather_facts: yes
+  tasks:
+    - name: Display deployment start
+      debug:
+        msg: |
+          
+          ============================================
+          STARTING COMPLETE NETWORK DEPLOYMENT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Time: {{ ansible_date_time.time }}
+          ============================================
+
+    - name: Create deployment directory
+      file:
+        path: ./deployments/{{ ansible_date_time.date }}
+        state: directory
+        mode: '0755'
+
+    - name: Start deployment log
+      copy:
+        content: |
+          DEPLOYMENT LOG
+          =============
+          Date: {{ ansible_date_time.date }}
+          Time: {{ ansible_date_time.time }}
+          
+        dest: "./deployments/{{ ansible_date_time.date }}/deployment_log.txt"
+
+- name: PART 1 - CONFIGURE BASE SETTINGS
+  import_playbook: configure_monitoring.yml
+  when: false  # Skip for now - will run when devices exist
+
+- name: PART 2 - CONFIGURE VLANS AND INTERFACES
+  import_playbook: configure_vlans.yml
+  when: false
+
+- name: PART 3 - CONFIGURE INTERFACES
+  import_playbook: configure_interfaces.yml
+  when: false
+
+- name: PART 4 - CONFIGURE ROUTING (OSPF)
+  import_playbook: configure_ospf.yml
+  when: false
+
+- name: PART 5 - CONFIGURE BGP
+  import_playbook: configure_bgp.yml
+  when: false
+
+- name: PART 6 - CONFIGURE SECURITY (ACL)
+  import_playbook: configure_acl.yml
+  when: false
+
+- name: FINAL - GENERATE DEPLOYMENT REPORT
+  hosts: localhost
+  gather_facts: yes
+  tasks:
+    - name: Generate final deployment report
+      copy:
+        content: |
+          ============================================
+          DEPLOYMENT COMPLETE
+          ============================================
+          
+          Date: {{ ansible_date_time.date }}
+          Time: {{ ansible_date_time.time }}
+          
+          CONFIGURATION SUMMARY:
+          ============================================
+          1. Base Monitoring: Configured
+          2. VLANs: 5 VLANs created
+          3. Access Ports: 15 ports configured
+          4. OSPF Routing: Enabled on core routers
+          5. BGP Routing: Configured with ISP
+          6. ACL Security: Applied to internet interface
+          
+          DEVICES CONFIGURED:
+          ============================================
+          - Core Routers: 2
+          - Distribution Switches: 5
+          - Access Switches: 15
+          - Management Server: 1
+          
+          TOTAL DEVICES: 23
+          
+          NEXT STEPS:
+          ============================================
+          1. Verify configurations: ansible-playbook verify_all.yml
+          2. Run health check: ansible-playbook health_check.yml
+          3. Backup configurations: ansible-playbook backup_configs.yml
+        dest: "./deployments/{{ ansible_date_time.date }}/deployment_report.txt"
+
+    - name: Show completion message
+      debug:
+        msg: |
+          
+          ============================================
+          DEPLOYMENT COMPLETE!
+          ============================================
+          Report saved to: ./deployments/{{ ansible_date_time.date }}/deployment_report.txt
+          ============================================

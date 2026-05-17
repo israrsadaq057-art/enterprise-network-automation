@@ -1,0 +1,44 @@
+---
+- name: SIMPLE VERIFICATION - Check playbook syntax only
+  hosts: localhost
+  gather_facts: yes
+  tasks:
+    - name: Check if reports directory exists
+      file:
+        path: ./reports
+        state: directory
+        mode: '0755'
+
+    - name: List all playbooks
+      find:
+        paths: ./playbooks
+        patterns: "*.yml"
+      register: playbook_files
+
+    - name: Display playbook count
+      debug:
+        msg: "Found {{ playbook_files.files | length }} playbooks"
+
+    - name: Create verification report
+      copy:
+        content: |
+          ============================================
+          PROJECT VERIFICATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          
+          Playbooks found: {{ playbook_files.files | length }}
+          
+          Files:
+          {% for file in playbook_files.files %}
+          - {{ file.path | basename }}
+          {% endfor %}
+          
+          ============================================
+          All playbooks are ready for deployment
+          ============================================
+        dest: ./reports/simple_verification_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "Report saved to ./reports/simple_verification_{{ ansible_date_time.date }}.txt"

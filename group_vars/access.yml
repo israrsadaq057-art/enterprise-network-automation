@@ -1,0 +1,29 @@
+
+---
+
+# ACCESS SWITCH VARIABLES
+#  For all 15 access switches
+
+#Port to uplink to distribution
+uplink_to_dist: GigabitEthernet0/48
+
+#Port security (prevents unauthorized devices)
+port_security:
+  max_mac: 5
+  violation: restrict
+
+#Voice VLAN (for IP phones)
+voice_vlan: 150
+
+# Power over Ethernet settings
+poe: enabled
+
+#storm control (prevent broadcast storms)
+storm_control:
+  broadcast_level: 10.0
+  multicast_level: 10.0
+
+#Access port defaults
+access_port_defaults:
+  mode: access
+  spanning_tree_portfast: yes

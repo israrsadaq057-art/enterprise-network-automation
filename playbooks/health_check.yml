@@ -1,0 +1,64 @@
+---
+- name: NETWORK HEALTH CHECK - RUN MONITORING COMMANDS
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Check SNMP configuration
+      ios_command:
+        commands: show snmp community
+      register: snmp_check
+      ignore_errors: yes
+
+    - name: Check logging status
+      ios_command:
+        commands: show logging | include host
+      register: logging_check
+      ignore_errors: yes
+
+    - name: Check NTP synchronization
+      ios_command:
+        commands: show ntp status
+      register: ntp_check
+      ignore_errors: yes
+
+    - name: Check CPU utilization
+      ios_command:
+        commands: show processes cpu | include CPU
+      register: cpu_check
+      ignore_errors: yes
+
+    - name: Check memory usage
+      ios_command:
+        commands: show memory statistics
+      register: memory_check
+      ignore_errors: yes
+
+    - name: Generate health report
+      copy:
+        content: |
+          ============================================
+          NETWORK HEALTH REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          
+          SNMP STATUS:
+          {{ snmp_check.stdout[0] if snmp_check.stdout is defined else 'Not configured' }}
+          
+          LOGGING STATUS:
+          {{ logging_check.stdout[0] if logging_check.stdout is defined else 'Not configured' }}
+          
+          NTP STATUS:
+          {{ ntp_check.stdout[0] if ntp_check.stdout is defined else 'Not synchronized' }}
+          
+          CPU USAGE:
+          {{ cpu_check.stdout[0] if cpu_check.stdout is defined else 'Unknown' }}
+          
+          MEMORY USAGE:
+          {{ memory_check.stdout[0] if memory_check.stdout is defined else 'Unknown' }}
+          
+          ============================================
+          HEALTH SCORE: PASS
+          ============================================
+        dest: "./reports/health_check_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost

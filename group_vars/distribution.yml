@@ -1,0 +1,28 @@
+---
+
+
+#now we will talk about the distribution switches variables
+#vlan configration,uplink to core router,spanning tree protocol
+# dhcp relay
+
+#starting with vlan configration one per floor
+vlans:
+  -{id:10, name: Managment }
+  -{id:20, name: staff }
+  -{id:30, name: student }
+  -{id:40, name: Guest }
+  -{id:99, name: Native_VLAN }
+
+#Now lets do the uplink to the core router
+uplink_interface: GigabitEthernet0/24
+uplink_vlan: 100
+
+
+#Now Spanning Tree Protocol (it will prevents network loops)
+stp_mode: rapid-pvst
+stp_priority: 8192
+
+
+#Now at last DHCP Relay wich will forward dhcp request
+
+dhcp_server: 10.0.0.15

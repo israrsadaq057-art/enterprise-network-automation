@@ -1,0 +1,50 @@
+---
+- name: CONFIGURE NETWORK MONITORING ON ALL DEVICES
+  hosts: all
+  gather_facts: no
+  vars:
+    snmp_community: monitoring2026
+    snmp_location: "Institute Data Center"
+    snmp_contact: "network-admin@institute.local"
+    syslog_server: 10.0.0.20
+    syslog_facility: local7
+    ntp_server: 10.0.0.10
+    trap_receiver: 10.0.0.30
+  tasks:
+    - name: Configure SNMP
+      ios_config:
+        lines:
+          - snmp-server community {{ snmp_community }} RO
+          - snmp-server location {{ snmp_location }}
+          - snmp-server contact {{ snmp_contact }}
+          - snmp-server chassis-id {{ inventory_hostname }}
+
+    - name: Configure SNMP traps
+      ios_config:
+        lines:
+          - snmp-server enable traps snmp authentication
+          - snmp-server enable traps config
+          - snmp-server enable traps entity
+          - snmp-server enable traps interface
+          - snmp-server enable traps bgp
+          - snmp-server enable traps ospf
+          - snmp-server host {{ trap_receiver }} version 2c {{ snmp_community }}
+
+    - name: Configure Syslog
+      ios_config:
+        lines:
+          - logging host {{ syslog_server }}
+          - logging trap {{ syslog_facility }}
+          - logging source-interface Loopback0
+          - service timestamps log datetime msec
+          - service timestamps debug datetime msec
+
+    - name: Configure NTP
+      ios_config:
+        lines:
+          - ntp server {{ ntp_server }}
+          - ntp update-calendar
+
+    - name: Save monitoring configuration
+      ios_config:
+        save_when: always

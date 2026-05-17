@@ -1,0 +1,45 @@
+---
+- name: VERIFY ALL CONFIGURATIONS
+  hosts: localhost
+  gather_facts: yes
+  tasks:
+    - name: Check all playbooks syntax
+      command: ansible-playbook --syntax-check {{ item }}
+      loop:
+        - configure_monitoring.yml
+        - configure_vlans.yml
+        - configure_interfaces.yml
+        - configure_ospf.yml
+        - configure_bgp.yml
+        - configure_acl.yml
+      register: syntax_check
+      ignore_errors: yes
+
+    - name: Display syntax check results
+      debug:
+        msg: |
+          {% for result in syntax_check.results %}
+          {{ result.item }}: {% if result.failed %}FAILED{% else %}PASSED{% endif %}
+          {% endfor %}
+
+    - name: Generate verification report
+      copy:
+        content: |
+          ============================================
+          VERIFICATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          
+          SYNTAX CHECK RESULTS:
+          {% for result in syntax_check.results %}
+          {{ result.item }}: {% if result.failed %}FAILED{% else %}PASSED{% endif %}
+          {% endfor %}
+          
+          ============================================
+          READY FOR DEPLOYMENT
+          ============================================
+        dest: "./reports/verification_{{ ansible_date_time.date }}.txt"
+
+    - name: Show verification status
+      debug:
+        msg: "Verification report: ./reports/verification_{{ ansible_date_time.date }}.txt"

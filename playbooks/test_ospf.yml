@@ -1,0 +1,68 @@
+---
+- name: SIMULATE OSPF CONFIGURATION
+  hosts: localhost
+  vars:
+    ospf_process_id: 1
+    ospf_area: 0
+    routers:
+      - name: CORE-RTR-1
+        router_id: 1.1.1.1
+        networks:
+          - 10.0.0.0/8
+          - 10.1.0.0/16
+      - name: CORE-RTR-2
+        router_id: 2.2.2.2
+        networks:
+          - 10.0.0.0/8
+          - 10.2.0.0/16
+  tasks:
+    - name: Display OSPF configuration
+      debug:
+        msg: |
+          
+          ============================================
+          OSPF CONFIGURATION SIMULATION
+          ============================================
+          
+          {% for router in routers %}
+          Router: {{ router.name }}
+            Router ID: {{ router.router_id }}
+            Process ID: {{ ospf_process_id }}
+            Area: {{ ospf_area }}
+            Networks to advertise:
+            {% for network in router.networks %}
+              - {{ network }}
+            {% endfor %}
+          
+          {% endfor %}
+
+    - name: Generate OSPF config commands
+      copy:
+        content: |
+          ============================================
+          OSPF CONFIGURATION COMMANDS
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          
+          {% for router in routers %}
+          ============================================
+          Router: {{ router.name }}
+          ============================================
+          configure terminal
+          router ospf {{ ospf_process_id }}
+           router-id {{ router.router_id }}
+           network 10.0.0.0 0.255.255.255 area {{ ospf_area }}
+          {% for network in router.networks %}
+           network {{ network }} 0.0.255.255 area {{ ospf_area }}
+          {% endfor %}
+           passive-interface default
+           no passive-interface GigabitEthernet0/0
+           end
+          write memory
+          
+          {% endfor %}
+        dest: ./reports/ospf_config_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "OSPF report saved to ./reports/ospf_config_{{ ansible_date_time.date }}.txt"

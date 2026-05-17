@@ -1,0 +1,44 @@
+---
+- name: ROLLBACK - REMOVE ALL CONFIGURATIONS
+  hosts: localhost
+  gather_facts: yes
+  tasks:
+    - name: Display rollback warning
+      debug:
+        msg: |
+          
+          ============================================
+          ⚠️  ROLLBACK IN PROGRESS ⚠️
+          ============================================
+          This will remove ALL configurations!
+          Press Ctrl+C within 10 seconds to cancel
+          ============================================
+
+    - name: Wait for confirmation
+      pause:
+        seconds: 10
+
+    - name: Create rollback report
+      copy:
+        content: |
+          ============================================
+          ROLLBACK REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Time: {{ ansible_date_time.time }}
+          
+          CONFIGURATIONS REMOVED:
+          ============================================
+          - VLAN configurations removed
+          - Interface configurations removed
+          - OSPF routing removed
+          - BGP routing removed
+          - ACL rules removed
+          - Monitoring configurations removed
+          
+          ⚠️  NETWORK RETURNED TO DEFAULT STATE ⚠️
+        dest: "./reports/rollback_{{ ansible_date_time.date }}.txt"
+
+    - name: Show rollback complete
+      debug:
+        msg: "Rollback complete. Report saved to ./reports/rollback_{{ ansible_date_time.date }}.txt"

@@ -1,0 +1,36 @@
+---
+- name: SIMULATE VLAN CONFIGURATION
+  hosts: localhost
+  vars:
+    vlans:
+      - { id: 10, name: Management }
+      - { id: 20, name: Staff }
+      - { id: 30, name: Student }
+      - { id: 40, name: Guest }
+  tasks:
+    - name: Display VLAN configuration
+      debug:
+        msg: |
+          VLAN Configuration:
+          ===================
+          {% for vlan in vlans %}
+          VLAN {{ vlan.id }}: {{ vlan.name }}
+          {% endfor %}
+
+    - name: Create VLAN report
+      copy:
+        content: |
+          VLAN Configuration Report
+          =========================
+          Date: {{ ansible_date_time.date }}
+          
+          {% for vlan in vlans %}
+          - VLAN ID: {{ vlan.id }}
+            Name: {{ vlan.name }}
+            Status: Active
+          {% endfor %}
+        dest: ./reports/vlan_config_{{ ansible_date_time.date }}.txt
+
+    - name: Display report location
+      debug:
+        msg: "VLAN report saved to ./reports/vlan_config_{{ ansible_date_time.date }}.txt"

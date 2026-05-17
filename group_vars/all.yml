@@ -1,0 +1,33 @@
+---
+#Introduction: Group vars are the setting that apply to all devices in a group
+# these are NTP SERVER, SYS LOG SERVER, SNMP COMMUNITY DOMAIN NAME AND USER NAME
+
+
+# For Network Time Protocl: all devices needs correct time
+ntp_server: 10.0.0.10
+ntp_timezone: UTC
+
+
+# SYS Log server: all devices will send their log at 10.0.0.20
+syslog_server: 10.0.0.20
+syslog_port: 514
+
+# SNMP for monitring 
+snmp_community: readonly_monitor
+snmp_location: "institute Data Center"
+
+
+# Domain settings with name and server
+domain_name: institute.local
+dns_servers:
+  - 10.0.0.5
+  - 10.0.0.6
+
+# here we define common credentials we will use vault for passowrd productions
+#
+ansible_user: admin
+ansible_connection: network_cli
+ansible_network_os: ios
+ansible_become: yes
+ansible_become_method: enable
+

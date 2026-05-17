@@ -1,0 +1,42 @@
+---
+- name: VERIFY BGP ROUTING
+  hosts: core_routers
+  gather_facts: no
+  tasks:
+    - name: Show BGP neighbors summary
+      ios_command:
+        commands: show ip bgp summary
+      register: bgp_summary
+      ignore_errors: yes
+
+    - name: Show BGP neighbors details
+      ios_command:
+        commands: show ip bgp neighbors
+      register: bgp_neighbors_detail
+      ignore_errors: yes
+
+    - name: Show BGP routes
+      ios_command:
+        commands: show ip bgp
+      register: bgp_routes
+      ignore_errors: yes
+
+    - name: Generate BGP verification report
+      copy:
+        content: |
+          ============================================
+          BGP VERIFICATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          
+          BGP SUMMARY:
+          {{ bgp_summary.stdout[0] if bgp_summary.stdout is defined else 'No BGP neighbors' }}
+          
+          BGP NEIGHBORS:
+          {{ bgp_neighbors_detail.stdout[0] if bgp_neighbors_detail.stdout is defined else 'No neighbor details' }}
+          
+          BGP ROUTES:
+          {{ bgp_routes.stdout[0] if bgp_routes.stdout is defined else 'No BGP routes' }}
+        dest: "./reports/bgp_verify_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost

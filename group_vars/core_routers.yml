@@ -1,0 +1,38 @@
+---
+
+# here are variables for core routers
+# for CORE-RTR-1 and CORE-RTR-2
+#  we need OSPF Configration,BJP Configation
+#interfce settings for core router
+#ACL Rules for core switch
+
+
+
+
+
+
+#starting with OSPF Configration:
+
+
+ospf_process_id: 1
+ospf_area: 0
+ospf_router_id: "{{ ansible_host | replace('.', '') }}"
+
+
+# BGP Configration:for internet connections
+
+bgp_as_number: 65001
+bgp_neighbors:
+  - { ip: 10.0.0.253, remote_as: 65000 }
+
+#now we have to do some interface settings
+
+core_interfaces:
+  -{ name: GigabitEthernet0/0, description: "uplink to isp",ip: "10.0.0.1/30"}
+  -{ name: GigabitEthernet0/1, description: "Link to Distribution", ip: "10.1.0.1/24"}
+# now few acl rules:
+
+core_access_list:
+  -{number: 100, rule: "permit tcp any any eq 22"}
+  -{number: 100, rule: " permit tcp any any eq 443"}
+  -{number: 100, rule: "deny ip any any log"}

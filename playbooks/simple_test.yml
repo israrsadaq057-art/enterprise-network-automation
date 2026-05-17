@@ -1,0 +1,17 @@
+---
+- name: Simple test
+  hosts: localhost
+  tasks:
+    - name: Create backup directory
+      file:
+        path: ./backups
+        state: directory
+
+    - name: Create test file
+      copy:
+        content: "Test backup file created on {{ ansible_date_time.date }}"
+        dest: "./backups/test.txt"
+
+    - name: Show result
+      debug:
+        msg: "Backup created at ./backups/test.txt"

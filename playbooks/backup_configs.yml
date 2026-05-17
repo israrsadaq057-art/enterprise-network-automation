@@ -1,0 +1,21 @@
+---
+- name: BACKUP ALL NETWORK DEVICE CONFIGURATIONS
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Get running configuration
+      ios_command:
+        commands: show running-config
+      register: config_output
+      ignore_errors: yes
+
+    - name: Save configuration to file
+      copy:
+        content: "{{ config_output.stdout[0] }}"
+        dest: "./backups/{{ inventory_hostname }}_{{ ansible_date_time.date }}.cfg"
+      delegate_to: localhost
+      when: config_output is defined and config_output.stdout is defined
+
+    - name: Display backup status
+      debug:
+        msg: "Backup saved for {{ inventory_hostname }}"

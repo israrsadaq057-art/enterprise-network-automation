@@ -1,0 +1,38 @@
+---
+- name: SIMULATE INTERFACE CONFIGURATION
+  hosts: localhost
+  vars:
+    access_ports:
+      - { port: GigabitEthernet0/1, vlan: 20, description: "Staff Desk 1" }
+      - { port: GigabitEthernet0/2, vlan: 20, description: "Staff Desk 2" }
+  tasks:
+    - name: Display interface configuration
+      debug:
+        msg: |
+          Interface Configuration:
+          ========================
+          {% for port in access_ports %}
+          Port {{ port.port }}:
+            VLAN: {{ port.vlan }}
+            Description: {{ port.description }}
+          {% endfor %}
+
+    - name: Create interface report
+      copy:
+        content: |
+          Interface Configuration Report
+          ==============================
+          Date: {{ ansible_date_time.date }}
+          
+          {% for port in access_ports %}
+          Port: {{ port.port }}
+            - VLAN: {{ port.vlan }}
+            - Description: {{ port.description }}
+            - Mode: Access
+            - Status: Active
+          {% endfor %}
+        dest: ./reports/interface_config_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "Interface report saved to ./reports/interface_config_{{ ansible_date_time.date }}.txt"

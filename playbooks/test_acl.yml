@@ -1,0 +1,71 @@
+---
+- name: SIMULATE ACL FIREWALL RULES
+  hosts: localhost
+  vars:
+    acl_name: INTERNET_ACL
+    acl_rules:
+      - { action: permit, protocol: tcp, port: 22, description: "SSH access" }
+      - { action: permit, protocol: tcp, port: 443, description: "HTTPS web access" }
+      - { action: permit, protocol: tcp, port: 80, description: "HTTP web access" }
+      - { action: permit, protocol: udp, port: 53, description: "DNS resolution" }
+      - { action: permit, protocol: icmp, description: "Ping" }
+      - { action: deny, protocol: ip, description: "Block everything else" }
+  tasks:
+    - name: Display ACL rules
+      debug:
+        msg: |
+          
+          ============================================
+          ACL FIREWALL RULES
+          ============================================
+          Access List Name: {{ acl_name }}
+          Direction: INBOUND
+          Applied to: GigabitEthernet0/0 (Internet facing)
+          
+          RULES:
+          {% for rule in acl_rules %}
+          - {{ rule.action | upper }} {{ rule.protocol | upper }}
+            {% if rule.port is defined %}Port: {{ rule.port }}{% endif %}
+            Description: {{ rule.description }}
+          {% endfor %}
+          
+          ============================================
+          SECURITY IMPACT
+          ============================================
+          - Allowed: SSH, HTTPS, HTTP, DNS, PING
+          - Blocked: All other traffic
+          - Logging: Enabled for denied traffic
+
+    - name: Generate ACL configuration report
+      copy:
+        content: |
+          ============================================
+          ACL CONFIGURATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: Core Routers (CORE-RTR-1, CORE-RTR-2)
+          
+          ACL NAME: {{ acl_name }}
+          ACL NUMBER: 100
+          DIRECTION: INBOUND
+          INTERFACE: GigabitEthernet0/0
+          
+          RULES:
+          ============================================
+          {% for rule in acl_rules %}
+          {{ rule.action | upper }} {{ rule.protocol | upper }}
+            Port: {{ rule.port | default('N/A') }}
+            Description: {{ rule.description }}
+          {% endfor %}
+          
+          ============================================
+          VERIFICATION COMMANDS:
+          ============================================
+          show ip access-list {{ acl_name }}
+          show run interface GigabitEthernet0/0
+          show access-lists
+        dest: ./reports/acl_config_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "ACL report saved to ./reports/acl_config_{{ ansible_date_time.date }}.txt"

@@ -1,0 +1,38 @@
+---
+- name: VERIFY OSPF ROUTING
+  hosts: core_routers
+  gather_facts: no
+  tasks:
+    - name: Show OSPF neighbors
+      ios_command:
+        commands:
+          - show ip ospf neighbor
+          - show ip route ospf
+          - show ip ospf interface brief
+      register: ospf_output
+      ignore_errors: yes
+
+    - name: Display OSPF neighbors
+      debug:
+        var: ospf_output.stdout_lines
+      when: ospf_output is defined
+
+    - name: Save OSPF verification to file
+      copy:
+        content: |
+          ============================================
+          OSPF VERIFICATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          
+          OSPF NEIGHBORS:
+          {{ ospf_output.stdout[0] if ospf_output.stdout is defined else 'No neighbors found' }}
+          
+          OSPF ROUTES:
+          {{ ospf_output.stdout[1] if ospf_output.stdout is defined else 'No OSPF routes' }}
+          
+          OSPF INTERFACES:
+          {{ ospf_output.stdout[2] if ospf_output.stdout is defined else 'No OSPF interfaces' }}
+        dest: "./reports/ospf_verify_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost

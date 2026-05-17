@@ -1,0 +1,64 @@
+---
+- name: CONFIGURE BGP ROUTING ON CORE ROUTERS
+  hosts: core_routers
+  gather_facts: no
+  vars:
+    bgp_as_number: 65001
+    bgp_router_id: "{{ ansible_host | replace('.', '') }}"
+    bgp_neighbors:
+      - { ip: 10.0.0.253, remote_as: 65000, description: "ISP - Primary" }
+      - { ip: 10.0.0.254, remote_as: 65000, description: "ISP - Backup" }
+    bgp_networks:
+      - { network: 10.0.0.0, mask: 255.0.0.0 }
+      - { network: 10.1.0.0, mask: 255.255.0.0 }
+      - { network: 10.2.0.0, mask: 255.255.0.0 }
+      - { network: 192.168.0.0, mask: 255.255.0.0 }
+  tasks:
+    - name: Enable BGP routing
+      ios_config:
+        lines:
+          - router bgp {{ bgp_as_number }}
+          - bgp router-id {{ bgp_router_id }}
+          - bgp log-neighbor-changes
+          - no bgp default ipv4-unicast
+          - timers bgp 30 90
+
+    - name: Configure BGP neighbors
+      ios_config:
+        lines:
+          - neighbor {{ item.ip }} remote-as {{ item.remote_as }}
+          - neighbor {{ item.ip }} description {{ item.description }}
+          - neighbor {{ item.ip }} activate
+          - neighbor {{ item.ip }} soft-reconfiguration inbound
+          - neighbor {{ item.ip }} maximum-prefix 10000
+        parents: router bgp {{ bgp_as_number }}
+      loop: "{{ bgp_neighbors }}"
+
+    - name: Advertise networks
+      ios_config:
+        lines:
+          - network {{ item.network }} mask {{ item.mask }}
+        parents: router bgp {{ bgp_as_number }}
+      loop: "{{ bgp_networks }}"
+
+    - name: Add BGP security (prefix filtering)
+      ios_config:
+        lines:
+          - ip prefix-list BLOCK_BOGONS seq 5 deny 0.0.0.0/8 le 32
+          - ip prefix-list BLOCK_BOGONS seq 10 deny 10.0.0.0/8 le 32
+          - ip prefix-list BLOCK_BOGONS seq 20 deny 127.0.0.0/8 le 32
+          - ip prefix-list BLOCK_BOGONS seq 30 deny 172.16.0.0/12 le 32
+          - ip prefix-list BLOCK_BOGONS seq 40 deny 192.168.0.0/16 le 32
+          - ip prefix-list BLOCK_BOGONS seq 50 deny 224.0.0.0/3 le 32
+          - ip prefix-list BLOCK_BOGONS seq 100 permit 0.0.0.0/0 le 32
+
+    - name: Apply prefix list to BGP neighbor
+      ios_config:
+        lines:
+          - neighbor {{ item.ip }} prefix-list BLOCK_BOGONS in
+        parents: router bgp {{ bgp_as_number }}
+      loop: "{{ bgp_neighbors }}"
+
+    - name: Save BGP configuration
+      ios_config:
+        save_when: always

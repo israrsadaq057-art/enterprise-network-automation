@@ -1,0 +1,24 @@
+---
+- name: CONFIGURE ACCESS PORTS
+  hosts: access_switches
+  gather_facts: no
+  vars:
+    access_ports:
+      - { port: GigabitEthernet0/1, vlan: 20, description: "Staff Desk 1" }
+      - { port: GigabitEthernet0/2, vlan: 20, description: "Staff Desk 2" }
+      - { port: GigabitEthernet0/3, vlan: 30, description: "Student Lab 1" }
+      - { port: GigabitEthernet0/4, vlan: 30, description: "Student Lab 2" }
+      - { port: GigabitEthernet0/5, vlan: 40, description: "Guest Printer" }
+  tasks:
+    - name: Configure access ports
+      ios_l2_interface:
+        name: "{{ item.port }}"
+        mode: access
+        access_vlan: "{{ item.vlan }}"
+        description: "{{ item.description }}"
+        state: present
+      loop: "{{ access_ports }}"
+
+    - name: Save configuration
+      ios_config:
+        save_when: always

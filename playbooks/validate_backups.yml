@@ -1,0 +1,17 @@
+---
+- name: VALIDATE BACKUPS
+  hosts: localhost
+  tasks:
+    - name: List all backup files
+      find:
+        paths: ./backups
+        pattern: "*.cfg"
+      register: backup_files
+
+    - name: Count backup files
+      debug:
+        msg: "Total backups: {{ backup_files.files | length }}"
+
+    - name: Show backup list
+      debug:
+        var: backup_files.files

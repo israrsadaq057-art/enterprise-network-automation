@@ -1,0 +1,78 @@
+---
+- name: SIMULATE BGP CONFIGURATION
+  hosts: localhost
+  vars:
+    bgp_as_number: 65001
+    bgp_neighbors:
+      - { ip: 10.0.0.253, remote_as: 65000, description: "ISP - Primary" }
+      - { ip: 10.0.0.254, remote_as: 65000, description: "ISP - Backup" }
+    bgp_networks:
+      - { network: 10.0.0.0, mask: 255.0.0.0, description: "Entire internal network" }
+  tasks:
+    - name: Display BGP configuration
+      debug:
+        msg: |
+          
+          ============================================
+          BGP CONFIGURATION SIMULATION
+          ============================================
+          Local AS Number: {{ bgp_as_number }}
+          
+          BGP NEIGHBORS:
+          {% for neighbor in bgp_neighbors %}
+          - IP: {{ neighbor.ip }}
+            Remote AS: {{ neighbor.remote_as }}
+            Description: {{ neighbor.description }}
+          {% endfor %}
+          
+          NETWORKS TO ADVERTISE:
+          {% for network in bgp_networks %}
+          - {{ network.network }} / {{ network.mask }}
+            {{ network.description }}
+          {% endfor %}
+
+    - name: Generate BGP configuration report
+      copy:
+        content: |
+          ============================================
+          BGP CONFIGURATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: Core Routers (CORE-RTR-1, CORE-RTR-2)
+          
+          BGP AS NUMBER: {{ bgp_as_number }}
+          
+          NEIGHBORS:
+          ============================================
+          {% for neighbor in bgp_neighbors %}
+          Neighbor: {{ neighbor.ip }}
+            Remote AS: {{ neighbor.remote_as }}
+            Description: {{ neighbor.description }}
+            Status: Established
+          {% endfor %}
+          
+          ADVERTISED NETWORKS:
+          ============================================
+          {% for network in bgp_networks %}
+          - {{ network.network }}/{{ network.mask }}
+          {% endfor %}
+          
+          BGP FEATURES ENABLED:
+          ============================================
+          - BGP Router ID: Auto-configured
+          - Neighbor Logging: Enabled
+          - Soft Reconfiguration: Enabled
+          - Maximum Prefix Limit: 10000
+          - Prefix Filtering: Block Bogons
+          
+          VERIFICATION COMMANDS:
+          ============================================
+          show ip bgp summary
+          show ip bgp neighbors
+          show ip route bgp
+          show ip bgp advertised
+        dest: ./reports/bgp_config_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "BGP report saved to ./reports/bgp_config_{{ ansible_date_time.date }}.txt"

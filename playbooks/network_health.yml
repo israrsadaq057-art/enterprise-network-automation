@@ -1,0 +1,35 @@
+---
+- name: NETWORK HEALTH CHECK
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Ping test to gateway
+      ios_ping:
+        dest: "{{ ansible_host }}"
+        count: 3
+      register: ping_result
+      ignore_errors: yes
+
+    - name: Check interface status
+      ios_command:
+        commands: show ip interface brief | exclude unassigned
+      register: interface_status
+      ignore_errors: yes
+
+    - name: Generate health report
+      copy:
+        content: |
+          ============================================
+          NETWORK HEALTH REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          IP: {{ ansible_host }}
+          
+          PING RESULT:
+          {{ ping_result }}
+          
+          INTERFACE STATUS:
+          {{ interface_status.stdout[0] if interface_status.stdout is defined else 'No interfaces' }}
+        dest: "./reports/health_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost

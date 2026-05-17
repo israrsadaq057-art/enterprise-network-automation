@@ -1,0 +1,19 @@
+---
+- name: TEST BACKUP (Localhost only)
+  hosts: localhost
+  tasks:
+    - name: Get date
+      set_fact:
+        backup_date: "{{ ansible_date_time.date }}"
+
+    - name: Create a test backup file
+      copy:
+        content: |
+          This is a test backup file
+          Created on: {{ backup_date }}
+          This simulates a device configuration backup
+        dest: "./backups/localhost_test_{{ backup_date }}.txt"
+
+    - name: Show backup location
+      debug:
+        msg: "Backup saved to ./backups/localhost_test_{{ backup_date }}.txt"

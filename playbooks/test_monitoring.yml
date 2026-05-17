@@ -1,0 +1,72 @@
+---
+- name: SIMULATE MONITORING CONFIGURATION
+  hosts: localhost
+  vars:
+    snmp_community: monitoring2026
+    snmp_location: "Institute Data Center"
+    syslog_server: 10.0.0.20
+    ntp_server: 10.0.0.10
+    trap_receiver: 10.0.0.30
+  tasks:
+    - name: Display monitoring configuration
+      debug:
+        msg: |
+          
+          ============================================
+          NETWORK MONITORING CONFIGURATION
+          ============================================
+          
+          SNMP SETTINGS:
+          - Community String: {{ snmp_community }}
+          - Location: {{ snmp_location }}
+          - SNMP Traps: Enabled
+          - Trap Receiver: {{ trap_receiver }}
+          
+          LOGGING SETTINGS:
+          - Syslog Server: {{ syslog_server }}
+          - Logging Level: Informational
+          - Timestamps: Enabled
+          
+          TIME SETTINGS:
+          - NTP Server: {{ ntp_server }}
+          - Timezone: UTC
+
+    - name: Generate monitoring report
+      copy:
+        content: |
+          ============================================
+          NETWORK MONITORING CONFIGURATION REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          
+          SNMP CONFIGURATION:
+          ============================================
+          Community String: {{ snmp_community }}
+          SNMP Version: v2c
+          Location: {{ snmp_location }}
+          Traps Enabled: Yes
+          Trap Receiver: {{ trap_receiver }}
+          
+          LOGGING CONFIGURATION:
+          ============================================
+          Syslog Server: {{ syslog_server }}
+          Logging Facility: Local7
+          Timestamps: Enabled (with milliseconds)
+          
+          NTP CONFIGURATION:
+          ============================================
+          NTP Server: {{ ntp_server }}
+          Sync Interval: 1024 seconds
+          
+          VERIFICATION COMMANDS:
+          ============================================
+          show snmp community
+          show snmp host
+          show logging
+          show ntp status
+          show clock
+        dest: ./reports/monitoring_config_{{ ansible_date_time.date }}.txt
+
+    - name: Show report location
+      debug:
+        msg: "Monitoring report saved to ./reports/monitoring_config_{{ ansible_date_time.date }}.txt"

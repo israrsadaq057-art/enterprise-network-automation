@@ -1,0 +1,47 @@
+---
+- name: CONFIGURE ACL FIREWALL RULES ON CORE ROUTERS
+  hosts: core_routers
+  gather_facts: no
+  vars:
+    acl_number: 100
+    acl_name: INTERNET_ACL
+    acl_rules:
+      - { action: permit, protocol: tcp, source: any, dest: any, port: 22, description: "Allow SSH" }
+      - { action: permit, protocol: tcp, source: any, dest: any, port: 443, description: "Allow HTTPS" }
+      - { action: permit, protocol: tcp, source: any, dest: any, port: 80, description: "Allow HTTP" }
+      - { action: permit, protocol: udp, source: any, dest: any, port: 53, description: "Allow DNS" }
+      - { action: permit, protocol: icmp, source: any, dest: any, description: "Allow Ping" }
+      - { action: deny, protocol: ip, source: any, dest: any, description: "Deny everything else and log" }
+    acl_applied_interface: GigabitEthernet0/0
+    acl_direction: in
+  tasks:
+    - name: Create ACL rules
+      ios_config:
+        lines:
+          - access-list {{ acl_number }} remark {{ item.description }}
+          - access-list {{ acl_number }} {{ item.action }} {{ item.protocol }} {{ item.source }} {{ item.dest }}
+          {% if item.port is defined %} eq {{ item.port }}{% endif %}
+        parents:
+          - ip access-list extended {{ acl_name }}
+      loop: "{{ acl_rules }}"
+
+    - name: Apply ACL to interface
+      ios_config:
+        lines:
+          - ip access-group {{ acl_name }} {{ acl_direction }}
+        parents: interface {{ acl_applied_interface }}
+
+    - name: Verify ACL configuration
+      ios_command:
+        commands:
+          - show ip access-list {{ acl_name }}
+          - show run interface {{ acl_applied_interface }}
+      register: acl_output
+
+    - name: Display ACL verification
+      debug:
+        var: acl_output.stdout_lines
+
+    - name: Save configuration
+      ios_config:
+        save_when: always

@@ -1,0 +1,41 @@
+---
+- name: SECURITY AUDIT - CHECK FOR UNSECURE CONFIGURATIONS
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Check for SNMP community strings
+      ios_command:
+        commands: show snmp community
+      register: snmp_check
+      ignore_errors: yes
+
+    - name: Check for no password warnings
+      ios_command:
+        commands: show run | include no password
+      register: password_check
+      ignore_errors: yes
+
+    - name: Generate security audit report
+      copy:
+        content: |
+          ============================================
+          SECURITY AUDIT REPORT
+          ============================================
+          Date: {{ ansible_date_time.date }}
+          Device: {{ inventory_hostname }}
+          
+          SNMP COMMUNITIES:
+          {{ snmp_check.stdout[0] if snmp_check.stdout is defined else 'No SNMP configured' }}
+          
+          PASSWORD ISSUES:
+          {{ password_check.stdout[0] if password_check.stdout is defined else 'No password issues found' }}
+          
+          ============================================
+          RECOMMENDATIONS:
+          ============================================
+          1. Ensure all passwords are encrypted
+          2. Use SSH instead of Telnet
+          3. Enable logging for security events
+          4. Review ACL rules quarterly
+        dest: "./reports/security_audit_{{ inventory_hostname }}_{{ ansible_date_time.date }}.txt"
+      delegate_to: localhost
